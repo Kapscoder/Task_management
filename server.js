@@ -2,11 +2,15 @@ const express=require("express")
 const dotenv=require("dotenv");
 const connectDB=require("./config/db.js")
 
+const authRoutes=require("./routes/authRoute");
+
 dotenv.config();
 
 const app=express();
 
 app.use(express.json());
+
+app.use("/api/auth", authRoutes);
 
 
 //connect db 
