@@ -1,6 +1,70 @@
 const User=require('../models/User');
 const bcrypt = require('bcryptjs');
+const jwt=require('jsonwebtoken');
 
+
+
+const loginUser=async(req,res)=>{
+
+    try{
+     const {email,password}=req.body;
+
+     if(!email || !password)
+     {
+        res.status(400).json(
+            {
+                message:'Email and Password required'
+            }
+        )
+     }
+
+     //find user by email
+     const user= await User.findOne({email});
+
+
+     if(!user)
+     {
+        res.status(401).json({
+            message:'Invalid email or password '
+        })
+     }
+
+     //generate Token 
+     const token =jwt.sign(
+        {
+            userId:user._id
+        },
+        
+          process.env.JWT_SECRET_KEY  ,
+          {expiresIn:process.env.JWT_EXPIRES_IN || "1d"}
+        
+     );
+
+     //send the response
+     return res.status(200).json({
+        message:'Login successful'.
+        token,
+        user:{
+            id:user._id,
+            name:user.name,
+            email:user.email,
+            role:user.role
+        }
+
+     });
+
+
+    }
+    catch(error)
+    {
+        res.status(500).json({
+            message:'Server error',
+            error:error.message,
+        })
+
+    }
+
+}
 
 const registerUser=async(req,res)=>{
     try{
@@ -63,5 +127,5 @@ const registerUser=async(req,res)=>{
     }
 }
 
-module.exports={registerUser};
+module.exports={registerUser,loginUser};
 
