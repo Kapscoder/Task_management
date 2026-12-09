@@ -11,7 +11,7 @@ const loginUser=async(req,res)=>{
 
      if(!email || !password)
      {
-        res.status(400).json(
+       return res.status(400).json(
             {
                 message:'Email and Password required'
             }
@@ -24,7 +24,16 @@ const loginUser=async(req,res)=>{
 
      if(!user)
      {
-        res.status(401).json({
+        return res.status(401).json({
+            message:'Invalid email or password '
+        })
+     }
+
+     //compare password
+     const isMatch = await bcrypt.compare(password, user.password);
+     if(!isMatch)
+     {
+        return res.status(401).json({
             message:'Invalid email or password '
         })
      }
@@ -35,14 +44,15 @@ const loginUser=async(req,res)=>{
             userId:user._id
         },
         
-          process.env.JWT_SECRET_KEY  ,
+          process.env.JWT_SECRET ,
           {expiresIn:process.env.JWT_EXPIRES_IN || "1d"}
         
      );
+     console.log("JWT SECRET IN CONTROLLER:", !!process.env.JWT_SECRET);
 
      //send the response
      return res.status(200).json({
-        message:'Login successful'.
+        message:'Login successful',
         token,
         user:{
             id:user._id,
