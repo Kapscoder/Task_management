@@ -1,11 +1,9 @@
 require("dotenv").config();
 const express=require("express")
-const dotenv=require("dotenv");
 const connectDB=require("./config/db.js")
 
 const authRoutes=require("./routes/authRoute");
 const protect=require("./middleware/authMiddleware")
-require("dotenv").config();
 
 
 
@@ -41,7 +39,7 @@ const startServer=async()=>{
    try{ 
    await connectDB();
 
-   const port =5000 || process.env.PORT;
+   const port =process.env.PORT || 5000;
 
    app.listen(port,()=>
    console.log(`App is running on port ${port}`));

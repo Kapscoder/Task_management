@@ -7,7 +7,7 @@ const jwt=require('jsonwebtoken');
 const loginUser=async(req,res)=>{
 
     try{
-     const {email,password}=req.body;
+     const {email,password}=req.body || {};
 
      if(!email || !password)
      {
@@ -18,8 +18,10 @@ const loginUser=async(req,res)=>{
         )
      }
 
+     const normalizedEmail = email.toLowerCase().trim();
+
      //find user by email
-     const user= await User.findOne({email});
+     const user= await User.findOne({email: normalizedEmail});
 
 
      if(!user)
@@ -48,7 +50,6 @@ const loginUser=async(req,res)=>{
           {expiresIn:process.env.JWT_EXPIRES_IN || "1d"}
         
      );
-     console.log("JWT SECRET IN CONTROLLER:", !!process.env.JWT_SECRET);
 
      //send the response
      return res.status(200).json({
@@ -79,7 +80,7 @@ const loginUser=async(req,res)=>{
 const registerUser=async(req,res)=>{
     try{
 
-        const {name,email ,password}=req.body;
+        const {name,email ,password}=req.body || {};
         //check all fields are provided
 
         if(!name||!password||!email)
@@ -89,8 +90,10 @@ const registerUser=async(req,res)=>{
             });
         }
 
+        const normalizedEmail = email.toLowerCase().trim();
+
         //2 check if user is already exit 
-        const existingUser= await User.findOne({email})
+        const existingUser= await User.findOne({email: normalizedEmail})
 
         if(existingUser)
         {
@@ -108,7 +111,7 @@ const registerUser=async(req,res)=>{
         const user= await User.create({
 
             name,
-            email,
+            email: normalizedEmail,
             password:hashPassword,
 
 
