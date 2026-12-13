@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task Management System</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <h1>Task Manager</h1>
+      <div id="user-bar" class="user-bar hidden">
+        <span id="user-name"></span>
+        <button id="logout-btn" class="btn btn-secondary">Logout</button>
+      </div>
+    </header>
+
+    <div id="message" class="message hidden"></div>
+
+    <!-- Auth Section -->
+    <section id="auth-section" class="card">
+      <div class="tabs">
+        <button id="tab-login" class="tab active" type="button">Login</button>
+        <button id="tab-register" class="tab" type="button">Register</button>
+      </div>
+
+      <form id="login-form" class="form">
+        <label>
+          Email
+          <input type="email" id="login-email" required placeholder="you@example.com" />
+        </label>
+        <label>
+          Password
+          <input type="password" id="login-password" required placeholder="Password" />
+        </label>
+        <button type="submit" class="btn btn-primary">Login</button>
+      </form>
+
+      <form id="register-form" class="form hidden">
+        <label>
+          Name
+          <input type="text" id="register-name" required placeholder="Your name" />
+        </label>
+        <label>
+          Email
+          <input type="email" id="register-email" required placeholder="you@example.com" />
+        </label>
+        <label>
+          Password
+          <input type="password" id="register-password" required placeholder="Password" />
+        </label>
+        <button type="submit" class="btn btn-primary">Create Account</button>
+      </form>
+    </section>
+
+    <!-- Tasks Section -->
+    <section id="tasks-section" class="hidden">
+      <div class="card">
+        <h2>Add New Task</h2>
+        <form id="task-form" class="form">
+          <div class="grid-2">
+            <label>
+              Title *
+              <input type="text" id="task-title" required placeholder="e.g. Finish API docs" />
+            </label>
+            <label>
+              Due Date
+              <input type="date" id="task-due" />
+            </label>
+          </div>
+          <label>
+            Description
+            <textarea id="task-desc" rows="2" placeholder="Optional details..."></textarea>
+          </label>
+          <div class="grid-2">
+            <label>
+              Priority
+              <select id="task-priority">
+                <option value="low">Low</option>
+                <option value="medium" selected>Medium</option>
+                <option value="high">High</option>
+              </select>
+            </label>
+            <label>
+              Status
+              <select id="task-status">
+                <option value="pending" selected>Pending</option>
+                <option value="in-progress">In Progress</option>
+                <option value="completed">Completed</option>
+              </select>
+            </label>
+          </div>
+          <button type="submit" class="btn btn-primary">Add Task</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="tasks-header">
+          <h2>Your Tasks (<span id="task-count">0</span>)</h2>
+          <div class="filters">
+            <select id="filter-status">
+              <option value="">All Statuses</option>
+              <option value="pending">Pending</option>
+              <option value="in-progress">In Progress</option>
+              <option value="completed">Completed</option>
+            </select>
+            <select id="filter-priority">
+              <option value="">All Priorities</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+        </div>
+        <div id="task-list" class="task-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
