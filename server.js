@@ -1,17 +1,21 @@
 require("dotenv").config();
 const express=require("express")
+const cors=require("cors")
 const connectDB=require("./config/db.js")
 
 const authRoutes=require("./routes/authRoute");
+const taskRoutes=require("./routes/taskRoute");
 const protect=require("./middleware/authMiddleware")
 
 
 
 const app=express();
 
+app.use(cors());
 app.use(express.json());
 
 app.use("/api/auth", authRoutes);
+app.use("/api/tasks", taskRoutes);
 
 
 //connect db 
