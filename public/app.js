@@ -33,9 +33,28 @@ const statCompleted = document.getElementById("stat-completed");
 let allTasks = [];
 let toastTimer = null;
 
+const PRIORITY_BADGE = {
+  high: "bg-rose-50 text-rose-700 ring-1 ring-rose-200",
+  medium: "bg-amber-50 text-amber-700 ring-1 ring-amber-200",
+  low: "bg-sky-50 text-sky-700 ring-1 ring-sky-200",
+};
+
+const STATUS_BADGE = {
+  pending: "bg-slate-100 text-slate-700",
+  "in-progress": "bg-indigo-50 text-indigo-700",
+  completed: "bg-emerald-50 text-emerald-700",
+};
+
+const TAB_ACTIVE = "rounded-lg bg-white py-2 text-sm font-semibold text-slate-900 shadow-sm transition";
+const TAB_INACTIVE = "rounded-lg py-2 text-sm font-semibold text-slate-500 transition hover:text-slate-900";
+
 const showMessage = (text, type = "success") => {
   messageEl.textContent = text;
-  messageEl.className = `toast ${type}`;
+  const style =
+    type === "error"
+      ? "border border-rose-200 bg-rose-50 text-rose-800"
+      : "border border-emerald-200 bg-emerald-50 text-emerald-800";
+  messageEl.className = `fixed right-5 top-20 z-50 rounded-xl px-4 py-2.5 text-sm font-medium shadow-lg ${style}`;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => messageEl.classList.add("hidden"), 3500);
 };
@@ -55,8 +74,8 @@ const apiRequest = async (path, options = {}) => {
 
 const switchAuthTab = (mode) => {
   const isLogin = mode === "login";
-  tabLogin.classList.toggle("active", isLogin);
-  tabRegister.classList.toggle("active", !isLogin);
+  tabLogin.className = isLogin ? TAB_ACTIVE : TAB_INACTIVE;
+  tabRegister.className = !isLogin ? TAB_ACTIVE : TAB_INACTIVE;
   loginForm.classList.toggle("hidden", !isLogin);
   registerForm.classList.toggle("hidden", isLogin);
 };
@@ -111,7 +130,10 @@ const renderTasks = () => {
 
   taskCount.textContent = filtered.length;
   if (!filtered.length) {
-    taskList.innerHTML = `<div class="empty-state">No tasks match your filters. Create one on the left!</div>`;
+    taskList.innerHTML = `
+      <div class="rounded-xl border border-dashed border-slate-200 px-4 py-10 text-center text-sm text-slate-500">
+        No tasks match your filters. Create one on the left!
+      </div>`;
     return;
   }
 
@@ -123,26 +145,43 @@ const renderTasks = () => {
       const dueDateObj = task.dueDate ? new Date(task.dueDate) : null;
       const dueLabel = dueDateObj ? dueDateObj.toLocaleDateString() : "";
       const isOverdue = dueDateObj && dueDateObj < today && task.status !== "completed";
+      const isDone = task.status === "completed";
 
       return `
-        <div class="task-item ${task.status === "completed" ? "is-completed" : ""}" data-id="${task._id}">
-          <div class="task-info">
-            <h3>${escapeHtml(task.title)}</h3>
-            ${task.description ? `<p>${escapeHtml(task.description)}</p>` : ""}
-            <div class="badges">
-              <span class="badge ${task.priority}">${task.priority}</span>
-              <span class="badge ${task.status}">${task.status}</span>
-              ${dueLabel ? `<span class="badge ${isOverdue ? "overdue" : ""}">${isOverdue ? "Overdue: " : "Due: "}${dueLabel}</span>` : ""}
+        <div class="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 p-4 transition hover:border-slate-300 hover:shadow-sm sm:flex-row sm:items-start ${isDone ? "bg-slate-50/80" : "bg-white"}" data-id="${task._id}">
+          <div class="space-y-1.5">
+            <h3 class="text-base font-semibold ${isDone ? "text-slate-400 line-through" : "text-slate-900"}">
+              ${escapeHtml(task.title)}
+            </h3>
+            ${task.description ? `<p class="text-sm text-slate-500">${escapeHtml(task.description)}</p>` : ""}
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${PRIORITY_BADGE[task.priority] || ""}">
+                ${task.priority}
+              </span>
+              <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${STATUS_BADGE[task.status] || ""}">
+                ${task.status}
+              </span>
+              ${
+                dueLabel
+                  ? `<span class="rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                      isOverdue ? "bg-rose-100 text-rose-800" : "bg-slate-100 text-slate-600"
+                    }">${isOverdue ? "Overdue: " : "Due: "}${dueLabel}</span>`
+                  : ""
+              }
             </div>
           </div>
-          <div class="task-actions">
-            <select class="status-select" data-id="${task._id}" aria-label="Change status">
+          <div class="flex shrink-0 items-center justify-end gap-2">
+            <select class="status-select rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-indigo-500" data-id="${task._id}" aria-label="Change status">
               <option value="pending" ${task.status === "pending" ? "selected" : ""}>Pending</option>
               <option value="in-progress" ${task.status === "in-progress" ? "selected" : ""}>In Progress</option>
               <option value="completed" ${task.status === "completed" ? "selected" : ""}>Completed</option>
             </select>
-            <button class="btn btn-ghost btn-sm edit-btn" data-id="${task._id}" type="button">Edit</button>
-            <button class="btn btn-danger btn-sm delete-btn" data-id="${task._id}" type="button">Delete</button>
+            <button class="edit-btn rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-200" data-id="${task._id}" type="button">
+              Edit
+            </button>
+            <button class="delete-btn rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-600 hover:text-white" data-id="${task._id}" type="button">
+              Delete
+            </button>
           </div>
         </div>
       `;
