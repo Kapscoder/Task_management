@@ -1,5 +1,5 @@
 import { apiRequest } from "./api.js";
-import { showMessage, escapeHtml } from "./ui.js";
+import { showMessage, escapeHtml, withButtonLoading } from "./ui.js";
 
 const taskForm = document.getElementById("task-form");
 const formTitle = document.getElementById("form-title");
@@ -63,10 +63,10 @@ const updateStats = (tasks) => {
   statCompleted.textContent = tasks.filter((t) => t.status === "completed").length;
 };
 
-const renderTaskCard = (task, today) => {
-  const dueDateObj = task.dueDate ? new Date(task.dueDate) : null;
-  const dueLabel = dueDateObj ? dueDateObj.toLocaleDateString() : "";
-  const isOverdue = dueDateObj && dueDateObj < today && task.status !== "completed";
+const renderTaskCard = (task, todayStr) => {
+  const dueStr = task.dueDate ? new Date(task.dueDate).toISOString().slice(0, 10) : "";
+  const dueLabel = dueStr ? new Date(`${dueStr}T00:00:00`).toLocaleDateString() : "";
+  const isOverdue = Boolean(dueStr && dueStr < todayStr && task.status !== "completed");
   const isDone = task.status === "completed";
 
   return `
@@ -111,7 +111,12 @@ const renderTaskCard = (task, today) => {
 
 const renderTasks = () => {
   const query = searchInput.value.trim().toLowerCase();
+  const statusFilter = filterStatus.value;
+  const priorityFilter = filterPriority.value;
+
   const filtered = allTasks.filter((t) => {
+    if (statusFilter && t.status !== statusFilter) return false;
+    if (priorityFilter && t.priority !== priorityFilter) return false;
     if (!query) return true;
     return (
       t.title.toLowerCase().includes(query) ||
@@ -128,24 +133,26 @@ const renderTasks = () => {
     return;
   }
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  taskList.innerHTML = filtered.map((task) => renderTaskCard(task, today)).join("");
+  const todayStr = new Date().toLocaleDateString("en-CA");
+  taskList.innerHTML = filtered.map((task) => renderTaskCard(task, todayStr)).join("");
 };
 
 export const loadTasks = async () => {
+  taskList.innerHTML = `
+    <div class="rounded-xl border border-slate-200 px-4 py-10 text-center text-sm text-slate-400">
+      Loading tasks...
+    </div>`;
   try {
-    const params = new URLSearchParams();
-    if (filterStatus.value) params.set("status", filterStatus.value);
-    if (filterPriority.value) params.set("priority", filterPriority.value);
-
-    const query = params.toString() ? `?${params.toString()}` : "";
-    const data = await apiRequest(`/tasks${query}`);
+    const data = await apiRequest("/tasks");
     allTasks = data.tasks;
     updateStats(allTasks);
     renderTasks();
   } catch (err) {
     showMessage(err.message, "error");
+    taskList.innerHTML = `
+      <div class="rounded-xl border border-dashed border-rose-200 px-4 py-10 text-center text-sm text-rose-500">
+        Failed to load tasks.
+      </div>`;
   }
 };
 
@@ -154,6 +161,7 @@ export const initTasks = () => {
 
   taskForm.addEventListener("submit", async (e) => {
     e.preventDefault();
+    const isEditing = Boolean(editTaskId.value);
     const payload = {
       title: document.getElementById("task-title").value,
       description: document.getElementById("task-desc").value,
@@ -162,25 +170,27 @@ export const initTasks = () => {
       dueDate: document.getElementById("task-due").value || null,
     };
 
-    try {
-      if (editTaskId.value) {
-        await apiRequest(`/tasks/${editTaskId.value}`, {
-          method: "PUT",
-          body: JSON.stringify(payload),
-        });
-        showMessage("Task updated");
-      } else {
-        await apiRequest("/tasks", {
-          method: "POST",
-          body: JSON.stringify({ ...payload, dueDate: payload.dueDate || undefined }),
-        });
-        showMessage("Task added");
+    await withButtonLoading(submitTaskBtn, "Saving...", async () => {
+      try {
+        if (isEditing) {
+          await apiRequest(`/tasks/${editTaskId.value}`, {
+            method: "PUT",
+            body: JSON.stringify(payload),
+          });
+          showMessage("Task updated");
+        } else {
+          await apiRequest("/tasks", {
+            method: "POST",
+            body: JSON.stringify({ ...payload, dueDate: payload.dueDate || undefined }),
+          });
+          showMessage("Task added");
+        }
+        resetTaskForm();
+        loadTasks();
+      } catch (err) {
+        showMessage(err.message, "error");
       }
-      resetTaskForm();
-      loadTasks();
-    } catch (err) {
-      showMessage(err.message, "error");
-    }
+    });
   });
 
   taskList.addEventListener("change", async (e) => {
@@ -208,6 +218,7 @@ export const initTasks = () => {
     }
 
     if (e.target.classList.contains("delete-btn")) {
+      if (!confirm("Delete this task?")) return;
       try {
         await apiRequest(`/tasks/${id}`, { method: "DELETE" });
         if (editTaskId.value === id) resetTaskForm();
@@ -220,6 +231,6 @@ export const initTasks = () => {
   });
 
   searchInput.addEventListener("input", renderTasks);
-  filterStatus.addEventListener("change", loadTasks);
-  filterPriority.addEventListener("change", loadTasks);
+  filterStatus.addEventListener("change", renderTasks);
+  filterPriority.addEventListener("change", renderTasks);
 };

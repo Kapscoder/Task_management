@@ -45,6 +45,18 @@ export const switchAuthTab = (mode) => {
   registerForm.classList.toggle("hidden", isLogin);
 };
 
+export const withButtonLoading = async (btn, loadingText, fn) => {
+  const originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = loadingText;
+  try {
+    return await fn();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = originalText;
+  }
+};
+
 export const updateView = (onAuthenticated) => {
   const token = getToken();
   const user = getUser();

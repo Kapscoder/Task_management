@@ -1,5 +1,11 @@
 const API_BASE = "/api";
 
+let onUnauthorized = null;
+
+export const setUnauthorizedHandler = (handler) => {
+  onUnauthorized = handler;
+};
+
 export const getToken = () => localStorage.getItem("token");
 
 export const getUser = () => JSON.parse(localStorage.getItem("user") || "null");
@@ -20,7 +26,14 @@ export const apiRequest = async (path, options = {}) => {
   if (token) headers.Authorization = `Bearer ${token}`;
 
   const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
-  const data = await res.json();
+  const data = await res.json().catch(() => ({}));
+
+  if (res.status === 401 && token) {
+    clearAuth();
+    if (onUnauthorized) onUnauthorized();
+    throw new Error("Session expired. Please log in again.");
+  }
+
   if (!res.ok) throw new Error(data.message || "Request failed");
   return data;
 };
