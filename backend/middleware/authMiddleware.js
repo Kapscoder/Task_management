@@ -1,38 +1,21 @@
-const jwt=require('jsonwebtoken')
+const jwt = require("jsonwebtoken");
 
-const protect=async(req,res,next)=>{
+const protect = (req, res, next) => {
+  try {
+    const authHeader = req.headers.authorization;
 
-    try{
-        //get token from request header
-        const authHeader=req.headers.authorization;
-
-
-        if(!authHeader || !authHeader.startsWith("Bearer "))
-        {
-           return  res.status(401).json({
-                message:"Not authorize , Token is missing "
-            })
-        }
-
-
-        //Extract the token 
-        const token=authHeader.split(" ")[1];
-
-        //verify the token 
-        const decoded=jwt.verify(token,process.env.JWT_SECRET);
-
-        //Attach user id to request 
-        req.user=decoded.userId;
-        //move to the next middleware/controller
-        next();
-
-    }catch(error){
-        return res.status(401).json({
-            message:"Invalid or expire token"
-        })
-
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return res.status(401).json({ message: "Not authorized, token is missing" });
     }
 
-}
+    const token = authHeader.split(" ")[1];
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-module.exports=protect;
+    req.user = decoded.userId;
+    return next();
+  } catch (error) {
+    return res.status(401).json({ message: "Invalid or expired token" });
+  }
+};
+
+module.exports = protect;
